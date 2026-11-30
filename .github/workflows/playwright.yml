@@ -15,13 +15,23 @@ on:
         options:
           - dev
           - qa
+      tag:
+        description: 'Tag(s) to run, e.g. @hw5:auth or @hw5:auth|@smoke (empty = all tests)'
+        required: false
+        default: ''
+        type: string
+      fail_on_console_errors:
+        description: 'Fail tests on browser console errors'
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   test:
     timeout-minutes: 60
     runs-on: ubuntu-24.04
     # Uses the selected dropdown value, or defaults to 'dev' on push/PR
-    environment: ${{ github.event.inputs.environment || 'dev' }}
+    environment: ${{ inputs.environment || 'dev' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -36,18 +46,26 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run Playwright tests
-        run: npx playwright test
         env:
-          CI: true
           BASE_URL: ${{ secrets.BASE_URL }}
           TEST_USER: ${{ secrets.TEST_USER }}
           TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+          # Inputs are empty on push/PR, so fall back to defaults
+          TAG: ${{ inputs.tag || '' }}
+          FAIL_ON_CONSOLE_ERRORS: ${{ inputs.fail_on_console_errors || 'false' }}
+        run: |
+          echo "Environment: ${{ inputs.environment || 'dev' }} | Tag: '${TAG:-all tests}'"
+          if [ -z "$TAG" ]; then
+            npx playwright test
+          else
+            npx playwright test --grep "$TAG"
+          fi
 
       - name: Upload HTML report
         uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report-${{ github.event.inputs.environment || 'dev' }}
+          name: playwright-report-${{ inputs.environment || 'dev' }}
           path: playwright-report/
           retention-days: 30
 
@@ -55,7 +73,7 @@ jobs:
         uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: json-report-${{ github.event.inputs.environment || 'dev' }}
+          name: json-report-${{ inputs.environment || 'dev' }}
           path: playwright-report-json/
           retention-days: 30
 
@@ -69,11 +87,11 @@ jobs:
       #   uses: actions/upload-artifact@v7
       #   if: ${{ !cancelled() }}
       #   with:
-      #     name: blob-report-${{ github.event.inputs.environment || 'dev' }}
+      #     name: blob-report-${{ inputs.environment || 'dev' }}
       #     path: blob-report/
       #     retention-days: 7
 
-  # NEW: publish the report to GitHub Pages
+  # Publish the report to GitHub Pages
   deploy-report:
     needs: test
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
