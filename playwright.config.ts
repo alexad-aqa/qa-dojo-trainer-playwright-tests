@@ -4,7 +4,6 @@ import path from 'path';
 
 const targetEnv = process.env.TEST_ENV || 'dev';
 dotenv.config({ path: path.resolve(__dirname, `.env.${targetEnv}`) });
-//const authFile = path.resolve(__dirname, 'playwright/.auth/user.json');
 
 /**
  * Read environment variables from file.
@@ -32,7 +31,7 @@ export default defineConfig({
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: process.env.CI
     ? [
-        ['github'],
+        ['github'], //annotation
         ['html', { outputFolder: 'playwright-report', open: 'never' }],
         ['json', { outputFile: 'playwright-report-json/report.json' }],
       ]
