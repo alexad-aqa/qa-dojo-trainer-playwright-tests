@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Registration', { tag: '@hw5:auth' }, () => {
+test.describe('Registration', { tag: ['@hw5:auth', '@smoke'] }, () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/articles/register');
   });
